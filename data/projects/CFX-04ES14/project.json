@@ -1,0 +1,36 @@
+{
+  "project_id": "CFX-04ES14",
+  "name": "ssr's workspace",
+  "owner_id": "U-7VEMVMS5",
+  "created_at": 1796213870.636408,
+  "updated_at": 1796213870.661388,
+  "language": "python",
+  "members": {
+    "U-7VEMVMS5": {
+      "id": "U-7VEMVMS5",
+      "name": "ssr",
+      "device": "This device",
+      "role": "host"
+    }
+  },
+  "filesystem": [
+    {
+      "id": "e74c3a61b288",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1796213870.642326
+    },
+    {
+      "id": "b39e56a68c83",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1796213870.653377
+    }
+  ]
+}

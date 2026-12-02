@@ -1,0 +1,44 @@
+{
+  "project_id": "CFX-VM0R66",
+  "name": "You's workspace",
+  "owner_id": "U-7VEMVMS5",
+  "created_at": 1796216123.6807091,
+  "updated_at": 1796216339.711274,
+  "language": "python",
+  "members": {
+    "U-7VEMVMS5": {
+      "id": "U-7VEMVMS5",
+      "name": "You",
+      "device": "This device",
+      "role": "host",
+      "editor_until": null
+    },
+    "U-GJH005U7": {
+      "id": "U-GJH005U7",
+      "name": "Ssr",
+      "device": "This device",
+      "role": "editor",
+      "editor_until": null
+    }
+  },
+  "filesystem": [
+    {
+      "id": "050428a6b90e",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1796216123.682555
+    },
+    {
+      "id": "76c753bd7c71",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1796216123.688481
+    }
+  ]
+}

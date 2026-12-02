@@ -1,0 +1,36 @@
+{
+  "project_id": "CFX-5N3U6Y",
+  "name": "You's workspace",
+  "owner_id": "U-1767O3JO",
+  "created_at": 1795954095.817083,
+  "updated_at": 1795954156.4033952,
+  "language": "python",
+  "members": {
+    "U-1767O3JO": {
+      "id": "U-1767O3JO",
+      "name": "You",
+      "device": "This device",
+      "role": "host"
+    }
+  },
+  "filesystem": [
+    {
+      "id": "0a61ddefbdf1",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1795954095.8216178
+    },
+    {
+      "id": "debee21aa1eb",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1795954095.833117
+    }
+  ]
+}

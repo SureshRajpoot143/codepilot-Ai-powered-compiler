@@ -22,10 +22,24 @@ Language = Literal["python", "c", "cpp", "java", "javascript"]
 class Member(BaseModel):
     id: str; name: str = Field(max_length=40); device: str = "Desktop"
     role: Literal["host", "editor", "viewer"] = "viewer"
+    # Optional editor time slot: when set, the member is automatically moved
+    # back to Viewer at this Unix timestamp.
+    editor_until: float | None = None
 class CreateRoom(Member):
     language: Language = "python"
 class Room(BaseModel):
     id: str; host_id: str; members: dict[str, Member] = {}; pending: dict[str, Member] = {}; language: Language = "python"
+    # Host-controlled session clock. ends_at is a Unix timestamp so the server,
+    # not the host's browser tab, owns when the session runs out.
+    ends_at: float | None = None
+    minutes: int | None = None
+class SessionStart(BaseModel):
+    # Omit minutes (or send null) to run the session with no time limit.
+    minutes: int | None = Field(default=None, ge=1, le=1440)
+class RoleUpdate(BaseModel):
+    role: Literal["editor", "viewer"]
+    # When role is editor, optionally limit it to this many minutes.
+    minutes: int | None = Field(default=None, ge=1, le=1440)
 class Execute(BaseModel):
     code: str = Field(max_length=100_000); language: Literal["python", "c", "cpp", "java", "javascript"]; stdin: str = Field(default="", max_length=20_000)
 class AiRequest(BaseModel):
@@ -135,9 +149,10 @@ async def open_room(body: ReopenRequest):
     else:
         members = {}
         for uid, m in project.get("members", {}).items():
-            member = Member(id=uid, name=m.get("name", uid), device=m.get("device", "Desktop"), role=m.get("role", "viewer"))
+            member = Member(id=uid, name=m.get("name", uid), device=m.get("device", "Desktop"), role=m.get("role", "viewer"), editor_until=m.get("editor_until"))
             if uid == host_id:
                 member.role = "host"
+                member.editor_until = None
             members[uid] = member
     # Reopening must admit the current browser as a member even if this project
     # was last used by a different device/session id, otherwise workspace calls
@@ -155,6 +170,13 @@ async def open_room(body: ReopenRequest):
         members[body.id].device = body.device
         if body.id == host_id:
             members[body.id].role = "host"
+            members[body.id].editor_until = None
+    # A saved time slot may already be over by the time the room is reopened.
+    now = time.time()
+    for member in members.values():
+        if member.role == "editor" and member.editor_until is not None and member.editor_until <= now:
+            member.role = "viewer"
+            member.editor_until = None
     store.sync_members(body.project_id, members)
     language = project.get("language", "python")
     if language not in STARTER_CODES:
@@ -206,19 +228,85 @@ async def remove_member(rid: str, uid: str, host_id: str):
         try: await ws.close(code=4000)
         except RuntimeError: pass
     return {"status": "removed"}
+@app.post("/api/rooms/{rid}/members/{uid}/role")
+async def change_member_role(rid: str, uid: str, body: RoleUpdate, host_id: str):
+    """Host promotes or demotes a member between Editor and Viewer at any time."""
+    r = get_room(rid)
+    if r.host_id != host_id: raise HTTPException(403, "Host permission required")
+    # The host controls everyone else's role. They cannot assign a role to
+    # themselves — the host always keeps full permissions.
+    if uid == host_id: raise HTTPException(400, "The host role cannot be changed")
+    m = r.members.get(uid)
+    if not m: raise HTTPException(404, "Member not found")
+    m.role = body.role
+    # A time slot only applies to Editor. Viewer (or no minutes) clears it.
+    m.editor_until = time.time() + body.minutes * 60 if body.role == "editor" and body.minutes else None
+    r.members[uid] = m
+    store.sync_members(rid, r.members)
+    await broadcast(rid, "room:role", {**m.model_dump(), "by": host_id})
+    return m
+async def _shutdown_room(rid: str, reason: str) -> None:
+    """Disconnect everyone and drop the live room while keeping the project saved."""
+    r = rooms.pop(rid, None)
+    if not r:
+        return
+    store.sync_members(rid, r.members)
+    await broadcast(rid, "room:closed", {"id": rid, "reason": reason})
+    for ws in list(sockets[rid].values()):
+        try: await ws.close(code=1000)
+        except RuntimeError: pass
+    sockets.pop(rid, None); active_files.pop(rid, None); language_requests.pop(rid, None)
+
 @app.delete("/api/rooms/{rid}")
 async def close_room(rid: str, host_id: str):
     """Host leaves and closes the room: everyone is disconnected and the room is deleted."""
     r = get_room(rid)
     if r.host_id != host_id: raise HTTPException(403, "Host permission required")
-    store.sync_members(rid, r.members)
-    rooms.pop(rid, None)
-    await broadcast(rid, "room:closed", {"id": rid})
-    for ws in list(sockets[rid].values()):
-        try: await ws.close(code=1000)
-        except RuntimeError: pass
-    sockets.pop(rid, None); active_files.pop(rid, None); language_requests.pop(rid, None)
+    await _shutdown_room(rid, "The host closed the room")
     return {"status": "closed"}
+
+@app.post("/api/rooms/{rid}/session")
+async def start_session(rid: str, body: SessionStart, host_id: str):
+    """Host sets (or resets) the shared timer, or clears it for unlimited time."""
+    r = get_room(rid)
+    if r.host_id != host_id: raise HTTPException(403, "Host permission required")
+    r.minutes = body.minutes
+    r.ends_at = time.time() + body.minutes * 60 if body.minutes is not None else None
+    payload = {"ends_at": r.ends_at, "minutes": r.minutes, "unlimited": r.ends_at is None, "by": host_id}
+    await broadcast(rid, "session:update", payload)
+    return {"status": "started" if r.ends_at is not None else "unlimited", **payload}
+
+@app.delete("/api/rooms/{rid}/session")
+async def stop_session(rid: str, host_id: str):
+    """Host stops the session immediately: everyone is disconnected."""
+    r = get_room(rid)
+    if r.host_id != host_id: raise HTTPException(403, "Host permission required")
+    await _shutdown_room(rid, "The host stopped the session")
+    return {"status": "stopped"}
+
+async def _session_watchdog() -> None:
+    """Server-side clock: close expired sessions and end timed Editor slots."""
+    while True:
+        now = time.time()
+        for rid, r in list(rooms.items()):
+            if r.ends_at is not None and r.ends_at <= now:
+                await _shutdown_room(rid, "The session time is up")
+                continue
+            expired: list[Member] = []
+            for m in r.members.values():
+                if m.role == "editor" and m.editor_until is not None and m.editor_until <= now:
+                    m.role = "viewer"
+                    m.editor_until = None
+                    expired.append(m)
+            if expired:
+                store.sync_members(rid, r.members)
+                for m in expired:
+                    await broadcast(rid, "room:role", {**m.model_dump(), "by": "system", "expired": True})
+        await asyncio.sleep(2)
+
+@app.on_event("startup")
+async def _start_session_watchdog() -> None:
+    asyncio.create_task(_session_watchdog())
 
 def _member(rid: str, actor_id: str | None) -> Member:
     r = get_room(rid)
@@ -1266,6 +1354,7 @@ async def websocket(ws: WebSocket, rid: str, uid: str):
     if is_member:
         await ws.send_json({"event": "room:members", "data": [m.model_dump() for m in r.members.values()]})
         await ws.send_json({"event": "presence:states", "data": _snapshot(rid)})
+        await ws.send_json({"event": "session:state", "data": {"ends_at": r.ends_at, "minutes": r.minutes}})
         await broadcast(rid, "room:user_joined", r.members[uid].model_dump(), uid)
     try:
         while True:

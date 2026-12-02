@@ -124,6 +124,7 @@ def _member_payload(members: dict[str, Any]) -> dict[str, Any]:
             "name": getattr(member, "name", member.get("name") if isinstance(member, dict) else uid),
             "device": getattr(member, "device", member.get("device", "Desktop") if isinstance(member, dict) else "Desktop"),
             "role": getattr(member, "role", member.get("role", "viewer") if isinstance(member, dict) else "viewer"),
+            "editor_until": getattr(member, "editor_until", member.get("editor_until") if isinstance(member, dict) else None),
         }
     return out
 

@@ -1,0 +1,42 @@
+{
+  "project_id": "CFX-7HI37R",
+  "name": "ssr's workspace",
+  "owner_id": "U-7VEMVMS5",
+  "created_at": 1796214320.0139258,
+  "updated_at": 1796214503.02369,
+  "language": "python",
+  "members": {
+    "U-7VEMVMS5": {
+      "id": "U-7VEMVMS5",
+      "name": "ssr",
+      "device": "This device",
+      "role": "host"
+    },
+    "U-GJH005U7": {
+      "id": "U-GJH005U7",
+      "name": "Suresh",
+      "device": "Mobile",
+      "role": "editor"
+    }
+  },
+  "filesystem": [
+    {
+      "id": "6ecee2023de3",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1796214320.0184
+    },
+    {
+      "id": "c8a607a4cb4c",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1796214320.0332181
+    }
+  ]
+}

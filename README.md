@@ -25,33 +25,44 @@ Yjs merges concurrent inserts/deletes deterministically. The tree doc (`{room}:t
 
 ## Start
 
+Run all commands from the repository root:
+
 ```bash
-cp .env.example .env
+cd "/Users/apple/Desktop/code fixed/codepilot-Ai-powered-compiler"
 ```
 
-**Frontend:**
+Install the JavaScript dependencies once:
 
 ```bash
-cd frontend
 npm install
+npm --prefix frontend install
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
-**Backend:**
+Open `http://localhost:5173`.
+
+Start the backend in a second terminal when you need API, compiler, or AI features:
 
 ```bash
-cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+cd "/Users/apple/Desktop/code fixed/codepilot-Ai-powered-compiler"
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn app.main:app --app-dir backend --reload
 ```
 
-**Collaboration server (for real-time editing):**
+Start the collaboration server in a third terminal when you need real-time editing:
 
 ```bash
+cd "/Users/apple/Desktop/code fixed/codepilot-Ai-powered-compiler"
 npm run collab
 ```
 
-Open `http://localhost:5173`.
+Create a `.env` file in the repository root only when configuring optional compiler or AI credentials.
 
 For real compiler output, put an OnlineCompiler.io API key in `.env` as `ONLINECOMPILER_API_KEY` (free at onlinecompiler.io). The Run button sends the current editor snapshot to FastAPI, which tries OnlineCompiler.io first, then JDoodle (`JDOODLE_CLIENT_ID` / `JDOODLE_CLIENT_SECRET`), then a local runtime, and displays the returned stdout, compilation errors, runtime errors, time, and memory. Credentials stay in the backend and must never be exposed in the frontend.
 

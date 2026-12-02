@@ -1,0 +1,42 @@
+{
+  "project_id": "CFX-MFDJ3W",
+  "name": "Suresh Rajpoot's workspace",
+  "owner_id": "U-7VEMVMS5",
+  "created_at": 1796212705.8227,
+  "updated_at": 1796212839.4414022,
+  "language": "python",
+  "members": {
+    "U-7VEMVMS5": {
+      "id": "U-7VEMVMS5",
+      "name": "Suresh Rajpoot",
+      "device": "This device",
+      "role": "host"
+    },
+    "U-GJH005U7": {
+      "id": "U-GJH005U7",
+      "name": "Ram",
+      "device": "Mobile",
+      "role": "editor"
+    }
+  },
+  "filesystem": [
+    {
+      "id": "d7807c1a0d31",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1796212705.828324
+    },
+    {
+      "id": "8752aaaa45a2",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1796212705.834411
+    }
+  ]
+}

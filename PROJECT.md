@@ -13,6 +13,7 @@
 - **Import Project**: bring any external project into a room three ways — pick a folder/files from the browser, give a folder path on the backend machine, or clone a GitHub URL (`git clone`) — files merge into the room store and are shared with everyone in real time.
 - **Run Project**: besides the single-file "Run" (JDoodle), a "Run Project" button executes the whole multi-file project like VS Code, directly on the backend machine, so sibling imports/headers/stdin work — with an entry-file dropdown (auto-detects `main.*`).
 - Cross-device sharing via room link, QR code, and one-tap copy; guest joins require the host's approval.
+- **Host-controlled session time**: the host can start a shared countdown (15/30/45/60/90 minutes or a custom duration), switch to **Unlimited** so the session runs without any time limit, show the clock to everyone, and stop the session immediately. The server enforces the deadline, so closing the host's tab does not keep the room alive. The session panel lists every member by name with an inline Editor/Viewer selector and an optional **Editor time slot** (15 min / 30 min / 1 hour / 2 hours / custom / no limit). When a slot ends the server automatically returns that member to Viewer and notifies everyone. The host's own role is always Host.
 - Chat, activity log, live online list — all relayed over a validated WebSocket.
 
 ## Architecture
@@ -123,11 +124,12 @@ Open `http://localhost:5173`.
 8. **AI Fix** — click **✦ AI Fix**. The backend sends the code plus the last compiler error to the configured OpenRouter model and shows a proposal (root cause, explanation, changed file). **Apply Fix** replaces the shared document; **Reject** dismisses it.
 9. **AI Ask** — click **✦ AI Ask** (sidebar or header) to open a left slide-out chat. Ask anything or request a program; OpenRouter replies in the panel. When an answer contains a code block, an **⇩ Import to Workspace** button appears under it — it saves the code as a new file (unique name, matching language) and opens it for everyone.
 10. **Members & leaving** — everyone in the room sees the full online list (names, devices, roles, current file) in the sidebar; the host is always visible too. **⏻ Leave** (guests/editors) disconnects cleanly and notifies the room. The host's button shows **⏻ Close Room**, which deletes the room and disconnects everyone.
-11. **Host controls** — only the host receives and can **Accept/Reject** join requests (non-hosts get HTTP 403). The host can also **✕ remove any member** directly from the ONLINE list; the removed member is notified and returned to the landing screen. Hosts can also rename/delete files and folders.
-12. **Import an external project** — click **⇩ Import** in the header: pick a folder/files from your device, paste a path on the backend machine, or clone a GitHub repo. Files (minus junk like `node_modules`/`.git`/binaries) merge into the workspace and appear for everyone instantly.
-13. **Run the whole project** — the workspace toolbar shows a **▶ Run Project** button with an entry-file dropdown (defaults to `main.py`/`main.js`/`Main.java`/…). It executes the project directly on the backend machine (like VS Code), so cross-file imports/headers and stdin all work; output/errors stream to everyone. The plain **▶ Run** still runs just the active file through the online compilers (OnlineCompiler.io → JDoodle → local). Local runtimes needed on the backend: `python3`, `node`, `cc`/`c++`, `javac`.
+11. **Host controls** — only the host receives and can **Accept/Reject** join requests (non-hosts get HTTP 403). The host can **✕ remove any member** directly from the ONLINE list, or use the **Roles & permissions** list in the session panel (or each member's ONLINE dropdown) to switch that member between **Editor** and **Viewer** instantly. The ⏱ button or the **Editor time** dropdown grants temporary Editor access for a chosen number of minutes; the countdown is shown live and the server automatically demotes the member to Viewer when it ends. The member is notified and their permissions update live. The host's own row is fixed to **Host** and cannot be changed. Hosts can also rename/delete files and folders. Every file row's side actions include a language selector that rewrites the file extension to match the chosen language (`main.py` → `main.js`); the host applies it immediately, while an Editor's change goes through host approval.
+12. **Session time** — the host clicks the **◷ timer** in the header (or **Manage session time** in the sidebar) to set a shared duration. Everyone sees the same countdown; when it reaches zero the server closes the room and notifies all members. **∞ Unlimited** removes the countdown so the session can run with no time limit, and **■ Stop session now** ends it immediately. Files remain saved and the project can be reopened. The same panel lists every member by name with their role selector and a live View / Edit / Run·AI matrix: Host/Editor = Yes/Yes/Yes; Viewer = Yes/No/No.
+13. **Import an external project** — click **⇩ Import** in the header: pick a folder/files from your device, paste a path on the backend machine, or clone a GitHub repo. Files (minus junk like `node_modules`/`.git`/binaries) merge into the workspace and appear for everyone instantly.
+14. **Run the whole project** — the workspace toolbar shows a **▶ Run Project** button with an entry-file dropdown (defaults to `main.py`/`main.js`/`Main.java`/…). It executes the project directly on the backend machine (like VS Code), so cross-file imports/headers and stdin all work; output/errors stream to everyone. The plain **▶ Run** still runs just the active file through the online compilers (OnlineCompiler.io → JDoodle → local). Local runtimes needed on the backend: `python3`, `node`, `cc`/`c++`, `javac`.
 
-Roles: `Host` (created the room), `Editor` (approved, can edit/create/rename/run/AI), `Viewer` (read-only, reserved). Rooms have no session time limit — they stay live until the host closes them.
+Roles: `Host` (created the room), `Editor` (can edit/create/rename/run/AI), `Viewer` (read-only: view only, no edit/run/AI). The session panel lists each member by name with an Editor/Viewer selector: Editor = Yes/Yes/Yes (view/edit/run·AI), Viewer = Yes/No/No. The host can change any other member's role at any time; the host's own role cannot be changed. Rooms have no session time limit by default; the host can set a shared countdown that the server enforces, switch back to unlimited, or stop the session early.
 
 ## API reference
 
@@ -143,8 +145,11 @@ Base URL: `http://localhost:8000` (proxied through Vite at `/api`).
 | POST | `/rooms/{rid}/join` | Request to join. Body: `{id, name, device}` |
 | POST | `/rooms/{rid}/members/{uid}/approve?host_id=...&role=editor` | Host approves a pending member |
 | POST | `/rooms/{rid}/members/{uid}/reject?host_id=...` | Host rejects a pending member |
+| POST | `/rooms/{rid}/members/{uid}/role?host_id=...` | Host changes a member's role. Body: `{role: "editor" \| "viewer", minutes?}` — `minutes` gives Editor a temporary time slot |
 | DELETE | `/rooms/{rid}/members/{uid}?host_id=...` | Host removes a member (kicked + disconnected) |
 | DELETE | `/rooms/{rid}?host_id=...` | Host closes the room (persists members, disconnects all) |
+| POST | `/rooms/{rid}/session?host_id=...` | Host sets/resets the shared session timer. Body: `{minutes}` or `{minutes: null}` for unlimited |
+| DELETE | `/rooms/{rid}/session?host_id=...` | Host stops the session now (disconnects everyone, keeps the project) |
 | GET | `/projects?owner_id=...` | Saved projects for the reopen list |
 | GET | `/workspace/{rid}?actor_id=...` | Project state: filesystem tree, members, presence snapshot |
 | GET | `/workspace/{rid}/file?path=...&actor_id=...` | Read a file |
@@ -186,7 +191,9 @@ Server broadcasts:
 | `workspace:imported` | `{count, skipped}` | A project was imported — re-seed the tree |
 | `presence:update` | `[{id,name,activeFile}]` | A member switched the active file |
 | `room:removed` | member | Member was removed by the host |
-| `room:closed` | `{id}` | Host closed the room |
+| `room:role` | member (`editor_until`, `expired?`) | Host changed a member's role, or a temporary Editor time slot ended (the member updates permissions live) |
+| `room:closed` | `{id, reason}` | Host closed the room, or the session time ran out / was stopped |
+| `session:state` / `session:update` | `{ends_at, minutes, unlimited}` | Shared session countdown (sent on connect and whenever the host changes it; `ends_at: null` means unlimited) |
 
 Client presence events: send `editor:activefile` with `{path}` whenever you open/switch/close a file; the server tracks `active_files` per room and rebroadcasts `presence:update`. Cursor/selection awareness additionally flows over the collab WebSocket (y-protocols awareness).
 

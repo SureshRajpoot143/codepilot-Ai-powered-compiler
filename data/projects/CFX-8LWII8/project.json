@@ -1,0 +1,36 @@
+{
+  "project_id": "CFX-8LWII8",
+  "name": "You's workspace",
+  "owner_id": "U-1767O3JO",
+  "created_at": 1796200030.4781508,
+  "updated_at": 1796200030.501935,
+  "language": "python",
+  "members": {
+    "U-1767O3JO": {
+      "id": "U-1767O3JO",
+      "name": "You",
+      "device": "This device",
+      "role": "host"
+    }
+  },
+  "filesystem": [
+    {
+      "id": "c1b08f5e94c1",
+      "parent_id": "",
+      "name": "main.py",
+      "path": "main.py",
+      "is_directory": false,
+      "language": "python",
+      "created_at": 1796200030.482257
+    },
+    {
+      "id": "50d8cfd06c06",
+      "parent_id": "",
+      "name": "README.md",
+      "path": "README.md",
+      "is_directory": false,
+      "language": "markdown",
+      "created_at": 1796200030.496205
+    }
+  ]
+}
